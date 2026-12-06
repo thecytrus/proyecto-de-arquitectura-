@@ -1,3 +1,5 @@
+import javax.swing.SwingUtilities;
+
 public class main {
     public static void main(String[] args) {
         /*metodo de runneo java -p (ruta del archivo) */

@@ -19,6 +19,11 @@ public class CPU {
         int instruccion = rom.leer(pc);
 
         boolean saltoRealizado = false;
+        if(ejecutarInstruccionEspecial(instruccion))
+    {
+        pc++;
+        return;
+    }
 
         if(esAInstruction(instruccion))
         {
@@ -154,7 +159,7 @@ public class CPU {
                 false,false,
                 false,false
             );
-
+        
         default:
             throw new RuntimeException(
                 "COMP no implementado: " +
@@ -162,7 +167,6 @@ public class CPU {
             );
     }
         }
-
     public  void guardar(
             int dest,
             int resultado,
@@ -188,7 +192,50 @@ public class CPU {
             );
         }
     }
-        
+    public boolean ejecutarInstruccionEspecial(int instruccion)
+{
+    switch(instruccion)
+    {
+        //Aqui estan las instrucciones especiales ahora realmente no hacen nada más que pronunciarse 
+        case 0x8000: // FORK
+
+            System.out.println(
+                "CPU " + idCPU +
+                " ejecutó FORK"
+            );
+
+            return true;
+
+        case 0x8001: // HALT
+
+            System.out.println(
+                "CPU " + idCPU +
+                " ejecutó HALT"
+            );
+
+            return true;
+
+        case 0x8002: // INTERRUPT
+
+            System.out.println(
+                "CPU " + idCPU +
+                " ejecutó INTERRUPT"
+            );
+
+            return true;
+
+        case 0x8003: // IRET
+
+            System.out.println(
+                "CPU " + idCPU +
+                " ejecutó IRET"
+            );
+
+            return true;
+    }
+
+    return false;
+}   
     public boolean aplicarSalto(int jump)
     {
         switch(jump)

@@ -7,7 +7,7 @@ public class RAM {
         //En la practica lo que va a pasar es que vamos a hacer una RAM 2**15
         //Basicamente la memoria de 15 bits de dirección 
         //RECORDAR EL TAMAÑO DE RAM AL INSTANCIAR DEBE SER 32768
-        this.memoria = new int[TAMAÑO_RAM];
+        this.memoria = new int[1 << TAMAÑO_RAM];
 
     }
 

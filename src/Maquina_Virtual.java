@@ -5,13 +5,12 @@ public class Maquina_Virtual {
     private RAM ram;
     private ROM rom;
     private ALU alu;
+
     public Maquina_Virtual ()
     {
+        this.ram = new RAM(32768); //Al ser un computaor Hack no dare la opción de modificar el tamaño solo lo dejare en 2**15
+
         
     }
 
-    public void Leer_Hack ()
-    {
-
-    }
 }

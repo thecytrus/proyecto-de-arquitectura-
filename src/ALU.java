@@ -4,7 +4,7 @@ public class ALU {
     private boolean ng;
     public ALU()
     {
-        this.out = out & 0xFFFF;
+        this.out = 0;
     }
     public int ejecutar (int x,int y,boolean zx,boolean nx,
         boolean zy,boolean ny,boolean f,boolean no)
@@ -26,7 +26,7 @@ public class ALU {
 
         if(no)
         {
-            this.out = ~out;
+            this.out = ~this.out;
         }
 
         this.out &= 0xFFFF;
@@ -41,7 +41,6 @@ public class ALU {
     {
         return zr;
     }
-
     public boolean isNg()
     {
         return ng;

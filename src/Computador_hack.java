@@ -19,9 +19,9 @@ public class Computador_hack {
         this.cpu_1 = new CPU(1);
 
     }
-    public void cargar_programa(String ruta_hack)
+    public void cargar_programa()
 {
-    try (BufferedReader br = new BufferedReader(new FileReader(ruta_hack)))
+    try (BufferedReader br = new BufferedReader(new FileReader(this.ruta_hack)))
     {
         String linea;
         int direccion = 0;
@@ -46,5 +46,13 @@ public class Computador_hack {
     }
     
 }
+    public void ejecutar(int ciclos)
+{
+    for(int i = 0; i < ciclos; i++)
+    {
+        cpu_0.ejecutarCiclo(ram, rom);
 
+        cpu_1.ejecutarCiclo(ram, rom);
+    }
+}
 }

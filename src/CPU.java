@@ -44,16 +44,16 @@ public class CPU {
                 esclavoYaLanzado = true;
             } else if (codigoControl == 1 && idCPU == 1) {
                 return new BUS.PeticionMemoria(true, 16, 1);
-            } else if (codigoControl == 2 && idCPU == 1) {
+            } else if ((codigoControl == 1 || codigoControl == 3) && idCPU == 0) {
                 activa = false;
-            } else if (codigoControl == 3 && idCPU == 0) {
+            } else if (codigoControl == 2 && idCPU == 1) {
                 activa = false;
             }
             return new BUS.PeticionMemoria(false, 0, 0);
         }
 
         // 2. C-Instruction: 1 [bit14=IRQ] 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
-        if (idCPU == 0 && !esclavoYaLanzado && instruccion == 0b1110110000010000 && registroA > pc + 5) {
+        if (idCPU == 0 && !esclavoYaLanzado && pc == 1 && instruccion == 0b1110110000010000) {
             disparoInterrupt = true; // aqui es donde se hace el trigger del interrupt para que la cpu1 se active y ejecute su programa
             esclavoYaLanzado = true;
         }

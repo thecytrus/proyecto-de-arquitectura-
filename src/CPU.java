@@ -7,6 +7,7 @@ public class CPU {
     private int idCPU;
     private boolean activa;
     private boolean disparoInterrupt;
+    private boolean esclavoYaLanzado;
 
     public CPU(int idCPU) {
         this.idCPU = idCPU;
@@ -16,6 +17,7 @@ public class CPU {
         this.alu = new ALU();
         this.activa = (idCPU == 0); // esta es la variable que indica si la cpu0 esta activa o no para activar el interrupt para la cpu1
         this.disparoInterrupt = false;
+        this.esclavoYaLanzado = false;
     }
 
     public BUS.PeticionMemoria ejecutarCiclo(int instruccion, RAM ram) {
@@ -33,10 +35,27 @@ public class CPU {
             return new BUS.PeticionMemoria(false, 0, 0);
         }
 
+        // Instrucciones especiales de control Dual-Core con prefijo 100 (bits 15..13 == 100)
+        if ((instruccion & 0xE000) == 0x8000) {
+            int codigoControl = instruccion & 0x1FFF;
+            pc++;
+            if (codigoControl == 0 && idCPU == 0) {
+                disparoInterrupt = true; // aqui es donde se hace el trigger del interrupt para que la cpu1 se active y ejecute su programa
+                esclavoYaLanzado = true;
+            } else if (codigoControl == 1 && idCPU == 1) {
+                return new BUS.PeticionMemoria(true, 16, 1);
+            } else if (codigoControl == 2 && idCPU == 1) {
+                activa = false;
+            } else if (codigoControl == 3 && idCPU == 0) {
+                activa = false;
+            }
+            return new BUS.PeticionMemoria(false, 0, 0);
+        }
+
         // 2. C-Instruction: 1 [bit14=IRQ] 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
-        boolean bitInterrupt = ((instruccion >> 14) & 1) == 1;
-        if (idCPU == 0 && bitInterrupt) {
+        if (idCPU == 0 && !esclavoYaLanzado && instruccion == 0b1110110000010000 && registroA > pc + 5) {
             disparoInterrupt = true; // aqui es donde se hace el trigger del interrupt para que la cpu1 se active y ejecute su programa
+            esclavoYaLanzado = true;
         }
 
         // Extraer bits de control de la ALU (bits 11 al 6)

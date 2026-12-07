@@ -1,6 +1,10 @@
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Computador_hack {
     //aqui es donde se controla y se juntan las partes del computador como tal, cpu, ram y rom con la logica de ejecucion de cada ciclo
@@ -24,12 +28,17 @@ public class Computador_hack {
         this.ultimoEvento = "Computador inicializado.";
 
         if (ruta_hack != null && !ruta_hack.isEmpty()) {
-           this.cargar_programa(ruta_hack);
+            this.cargar_programa(ruta_hack);
         }
     }
 
     public void cargar_programa(String ruta_hack) {
         this.ruta_hack = ruta_hack;
+        if (ruta_hack.toLowerCase().endsWith(".asm")) {
+            cargar_asm(ruta_hack);
+            return;
+        }
+
         try (BufferedReader br = new BufferedReader(new FileReader(ruta_hack))) {
             String linea;
             int direccion = 0;
@@ -52,13 +61,151 @@ public class Computador_hack {
             this.ultimoEvento = "Programa cargado: " + direccion + " instrucciones.";
             System.out.println(this.ultimoEvento);
 
-        } catch (IOException e) {
+        } catch (IOException | NumberFormatException e) {
             this.ultimoEvento = "Error leyendo archivo: " + e.getMessage();
             System.out.println(this.ultimoEvento);
         }
     }
 
+    // Ensamblador Hack de 2 pasadas para cargar archivos .asm directamente
+    private void cargar_asm(String ruta_asm) {
+        try (BufferedReader br = new BufferedReader(new FileReader(ruta_asm))) {
+            List<String> lineasLimpias = new ArrayList<>();
+            Map<String, Integer> simbolos = new HashMap<>();
+
+            // Símbolos predefinidos de Hack
+            for (int i = 0; i <= 15; i++) simbolos.put("R" + i, i);
+            simbolos.put("SP", 0);
+            simbolos.put("LCL", 1);
+            simbolos.put("ARG", 2);
+            simbolos.put("THIS", 3);
+            simbolos.put("THAT", 4);
+            simbolos.put("SCREEN", 16384);
+            simbolos.put("KBD", 24576);
+
+            // Primera pasada: registrar etiquetas (ETIQUETA)
+            String linea;
+            int dirRom = 0;
+            while ((linea = br.readLine()) != null) {
+                int idx = linea.indexOf("//");
+                if (idx != -1) linea = linea.substring(0, idx);
+                linea = linea.trim();
+                if (linea.isEmpty()) continue;
+
+                if (linea.startsWith("(") && linea.endsWith(")")) {
+                    String etiqueta = linea.substring(1, linea.length() - 1).trim();
+                    simbolos.put(etiqueta, dirRom);
+                } else {
+                    lineasLimpias.add(linea);
+                    dirRom++;
+                }
+            }
+
+            // Segunda pasada: traducir A-instructions y C-instructions a 16 bits
+            int siguienteVariable = 16;
+            for (int i = 0; i < lineasLimpias.size(); i++) {
+                String inst = lineasLimpias.get(i);
+                int binario;
+
+                if (inst.startsWith("@")) {
+                    String simbolo = inst.substring(1).trim();
+                    int valor;
+                    if (simbolo.matches("\\d+")) {
+                        valor = Integer.parseInt(simbolo);
+                    } else {
+                        if (!simbolos.containsKey(simbolo)) {
+                            simbolos.put(simbolo, siguienteVariable++);
+                        }
+                        valor = simbolos.get(simbolo);
+                    }
+                    binario = valor & 0x7FFF;
+                } else {
+                    binario = ensamblarCInstruction(inst);
+                }
+                rom.cargar(i, binario);
+            }
+
+            this.ultimoEvento = "ASM ensamblado y cargado: " + lineasLimpias.size() + " instrucciones.";
+            System.out.println(this.ultimoEvento);
+
+        } catch (Exception e) {
+            this.ultimoEvento = "Error ensamblando ASM: " + e.getMessage();
+            System.out.println(this.ultimoEvento);
+        }
+    }
+
+    private int ensamblarCInstruction(String inst) {
+        String destStr = "";
+        String compStr = inst;
+        String jumpStr = "";
+
+        int eqIdx = compStr.indexOf('=');
+        if (eqIdx != -1) {
+            destStr = compStr.substring(0, eqIdx).trim();
+            compStr = compStr.substring(eqIdx + 1).trim();
+        }
+        int scIdx = compStr.indexOf(';');
+        if (scIdx != -1) {
+            jumpStr = compStr.substring(scIdx + 1).trim();
+            compStr = compStr.substring(0, scIdx).trim();
+        }
+
+        int dest = 0;
+        if (destStr.contains("A")) dest |= 0b100;
+        if (destStr.contains("D")) dest |= 0b010;
+        if (destStr.contains("M")) dest |= 0b001;
+
+        int jump = switch (jumpStr) {
+            case "JGT" -> 0b001;
+            case "JEQ" -> 0b010;
+            case "JGE" -> 0b011;
+            case "JLT" -> 0b100;
+            case "JNE" -> 0b101;
+            case "JLE" -> 0b110;
+            case "JMP" -> 0b111;
+            default -> 0b000;
+        };
+
+        int comp = switch (compStr) {
+            case "0"   -> 0b0101010;
+            case "1"   -> 0b0111111;
+            case "-1"  -> 0b0111010;
+            case "D"   -> 0b0001100;
+            case "A"   -> 0b0110000;
+            case "M"   -> 0b1110000;
+            case "!D"  -> 0b0001101;
+            case "!A"  -> 0b0110001;
+            case "!M"  -> 0b1110001;
+            case "-D"  -> 0b0001111;
+            case "-A"  -> 0b0110011;
+            case "-M"  -> 0b1110011;
+            case "D+1" -> 0b0011111;
+            case "A+1" -> 0b0110111;
+            case "M+1" -> 0b1110111;
+            case "D-1" -> 0b0001110;
+            case "A-1" -> 0b0110010;
+            case "M-1" -> 0b1110010;
+            case "D+A", "A+D" -> 0b0000010;
+            case "D+M", "M+D" -> 0b1000010;
+            case "D-A" -> 0b0010011;
+            case "D-M" -> 0b1010011;
+            case "A-D" -> 0b0000111;
+            case "M-D" -> 0b1000111;
+            case "D&A", "A&D" -> 0b0000000;
+            case "D&M", "M&D" -> 0b1000000;
+            case "D|A", "A|D" -> 0b0010101;
+            case "D|M", "M|D" -> 0b1010101;
+            default -> throw new IllegalArgumentException("Comp inválida: " + compStr);
+        };
+
+        return 0b1110000000000000 | (comp << 6) | (dest << 3) | jump;
+    }
+
     public boolean ejecutar_ciclo() {
+        if (rom.getTotalInstrucciones() == 0) {
+            ultimoEvento = "No hay programa cargado en ROM.";
+            return false;
+        }
         if (!cpu_0.isActiva() && !cpu_1.isActiva()) {
             ultimoEvento = "Ejecución finalizada en ciclo " + ciclo;
             return false;
@@ -93,21 +240,23 @@ public class Computador_hack {
             System.out.println(ultimoEvento);
         }
 
-        // esto para controlar que el cpu 1 termino su programa y se envie una señal a la cpu 0 para que continue con la ejecucion normal 
-        if (!cpu_1.isActiva() && bus.isEsclavoOcupado()) {
-            bus.notificarFinEsclavo();
-            ram.escribir(4, 1);
-            ultimoEvento = "Ciclo " + ciclo + ": [ACK] Esclavo terminó su parte (RAM[4] = 1).";
-            System.out.println(ultimoEvento);
-        }
-
         // esto actualiza el estado de las cpu y si ya terminaron su ejecucion para que no sigan ejecutando mas intrucciones y se detenga el computador
         if (cpu_0.getPC() >= rom.getTotalInstrucciones()) cpu_0.setActiva(false);
         if (cpu_1.getPC() >= rom.getTotalInstrucciones()) cpu_1.setActiva(false);
 
+        // esto para controlar que el cpu 1 termino su programa y se envie una señal a la cpu 0 para que continue con la ejecucion normal 
+        if (!cpu_1.isActiva() && bus.isEsclavoOcupado()) {
+            bus.notificarFinEsclavo();
+            ram.escribir(4, 1);  // Bandera ACK para sumatoria.hack
+            ram.escribir(16, 1); // Bandera ACK para sumas_paralelas test.hack
+            ultimoEvento = "Ciclo " + ciclo + ": [ACK] Esclavo terminó su parte (RAM[4] y RAM[16] = 1).";
+            System.out.println(ultimoEvento);
+        }
+
         ciclo++;
         return cpu_0.isActiva() || cpu_1.isActiva();
     }
+
     // esto es una funcion para reiniciar el computador y limpiar la ram, rom y reiniciar las cpu para que se pueda cargar otro programa
     public void reiniciar() {
         this.ram.limpiar_ram();

@@ -2,7 +2,7 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
-class VentanaSimulador extends JFrame {
+public class ventanaSimulador extends JFrame {
     private Computador_hack comp;
     private final Timer timer;
 
@@ -13,13 +13,13 @@ class VentanaSimulador extends JFrame {
     private final JLabel lblSenalesBus = new JLabel("BUS: Inactivo | Esclavo Ocupado: NO");
     private final JLabel lblEvento = new JLabel("Evento: Listo.");
 
-    // Esto es para el modelo de las tablas de rom y ram  que se van actualizando con cada ciclo mostrando el estado de cada celda 
+    // Esto es para el modelo de las tablas de rom y ram que se van actualizando con cada ciclo mostrando el estado de cada celda 
     private final DefaultTableModel modeloRom = new DefaultTableModel(
             new String[]{"Línea", "Instrucción (16 bits)", "Punteros"}, 0);
     private final DefaultTableModel modeloRam = new DefaultTableModel(
             new String[]{"Dir RAM", "Descripción", "Valor"}, 0);
 
-    public VentanaSimulador() {
+    public ventanaSimulador() {
         setTitle("Simulador Hack Dual-Core (Maestro - Esclavo)");
         setSize(950, 560);
         setLocationRelativeTo(null);
@@ -57,7 +57,7 @@ class VentanaSimulador extends JFrame {
         scrollRom.setBorder(BorderFactory.createTitledBorder("Memoria ROM (Programa)"));
         panelCentro.add(scrollRom);
 
-        // esto es lo que genera el panel central en donde se muestra el estado de los cpu y el movimiento del bus en cada ciclo 
+        // Esto es lo que genera el panel central en donde se muestra el estado de los cpu y el movimiento del bus en cada ciclo 
         JPanel panelNucleos = new JPanel(new GridLayout(5, 1, 8, 8));
         panelNucleos.setBorder(BorderFactory.createTitledBorder("Arquitectura Dual-Core & BUS"));
 
@@ -76,7 +76,7 @@ class VentanaSimulador extends JFrame {
         panelNucleos.add(lblEvento);
         panelCentro.add(panelNucleos);
 
-        // esta parte es para que genere la tabla de ram a la derecha y mueste el estado de las posiciones de memoria compartida entre los dos 
+        // Esta parte es para que genere la tabla de ram a la derecha y muestre el estado de las posiciones de memoria compartida entre los dos 
         JTable tablaRam = new JTable(modeloRam);
         tablaRam.getColumnModel().getColumn(0).setPreferredWidth(55);
         tablaRam.getColumnModel().getColumn(2).setPreferredWidth(65);
@@ -109,7 +109,8 @@ class VentanaSimulador extends JFrame {
             comp.reiniciar();
             actualizarVista();
         });
-        // esto inicia el computador vacio para que pueda cargar el programa de donde sea desde el boton "cargar .hack" y se ejecute
+
+        // Esto inicia el computador vacío para que pueda cargar el programa desde el botón "Cargar .hack" y se ejecute
         comp = new Computador_hack(null);
         actualizarVista();
     }
@@ -140,7 +141,7 @@ class VentanaSimulador extends JFrame {
         lblSenalesBus.setText("BUS Control: " + estadoBus + " | ACK (RAM[4])=" + comp.getRam().leer(4));
         lblEvento.setText("<html><b>Estado:</b> " + comp.getUltimoEvento() + "</html>");
 
-        // Actualizar tabla ROM con los valores en tiempo real y los punteros de pc en cada cpu con su rol aplicado (podemos cambiarlo si se necesita)
+        // Actualizar tabla ROM con los valores en tiempo real y los punteros de pc en cada cpu con su rol aplicado
         modeloRom.setRowCount(0);
         int totalInst = comp.getRom().getTotalInstrucciones();
         for (int i = 0; i < totalInst; i++) {
@@ -151,18 +152,10 @@ class VentanaSimulador extends JFrame {
             modeloRom.addRow(new Object[]{i, bin, punteros});
         }
 
-        // Actualizar tabla RAM (posiciones 0 a 25) lo mismo para este caso que si desean se puede cambiar los nombres para poder tener nombres mas claros
+        // Actualizar tabla RAM (posiciones 0 a 25) de propósito general
         modeloRam.setRowCount(0);
         for (int i = 0; i <= 25; i++) {
-            String desc = switch (i) {
-                case 1 -> "Parcial Maestro";
-                case 2 -> "Parcial Esclavo";
-                case 3 -> "Total Final";
-                case 4 -> "Bandera ACK";
-                case 10 -> "Contador i (CPU0)";
-                case 20 -> "Contador j (CPU1)";
-                default -> "";
-            };
+            String desc = (i == 4) ? "Bandera ACK" : "";
             modeloRam.addRow(new Object[]{i, desc, comp.getRam().leer(i)});
         }
     }

@@ -4,9 +4,9 @@ public class BUS {
     public static class PeticionMemoria {
         public boolean escribir;
         public int direccion;
-        public short valor;
+        public int valor;
 
-        public PeticionMemoria(boolean escribir, int direccion, short valor) {
+        public PeticionMemoria(boolean escribir, int direccion, int valor) {
             this.escribir = escribir;
             this.direccion = direccion;
             this.valor = valor;

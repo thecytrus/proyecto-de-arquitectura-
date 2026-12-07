@@ -21,22 +21,22 @@ public class CPU {
     public BUS.PeticionMemoria ejecutarCiclo(int instruccion, RAM ram) {
         disparoInterrupt = false;
         if (!activa) {
-            return new BUS.PeticionMemoria(false, 0, (short) 0);
+            return new BUS.PeticionMemoria(false, 0, 0);
         }
 
         int pcAnterior = pc;
 
-        // instruccion de 16 bits: 0xxxxxxx xxxxxxxx (A-instruction) o 111xxxxx xxxxxxxx (C-instruction)S
+        // instruccion de 16 bits: 0xxxxxxx xxxxxxxx (A-instruction) o 111xxxxx xxxxxxxx (C-instruction)
         if ((instruccion & 0x8000) == 0) {
             registroA = instruccion & 0x7FFF;
             pc++;
-            return new BUS.PeticionMemoria(false, 0, (short) 0);
+            return new BUS.PeticionMemoria(false, 0, 0);
         }
 
         // 2. C-Instruction: 1 [bit14=IRQ] 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
         boolean bitInterrupt = ((instruccion >> 14) & 1) == 1;
         if (idCPU == 0 && bitInterrupt) {
-            disparoInterrupt = true; //aqui es el donde se hace el trigger del interrupt para que la cpu1 se active y ejecute su programa
+            disparoInterrupt = true; // aqui es donde se hace el trigger del interrupt para que la cpu1 se active y ejecute su programa
         }
 
         // Extraer bits de control de la ALU (bits 11 al 6)
@@ -77,17 +77,16 @@ public class CPU {
                 saltar = true;
             }
         }
-
         if (saltar) {
             pc = registroA;
-            if (pc == pcAnterior) {
+            if (pc == pcAnterior || (jump == 7 && pc == pcAnterior - 1)) {
                 activa = false; // Bucle de fin (@FIN; 0;JMP) detiene este núcleo
             }
         } else {
             pc++;
         }
 
-        return new BUS.PeticionMemoria(escribirM, direccionDestino, (short) resultadoALU);
+        return new BUS.PeticionMemoria(escribirM, direccionDestino, resultadoALU);
     }
 
     public void retrocederPC() {

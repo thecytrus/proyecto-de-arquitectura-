@@ -3,9 +3,9 @@ import java.io.FileReader;
 import java.io.IOException;
 
 public class Computador_hack {
-    /* Aquí se juntan las 2 CPUs en arquitectura Maestro-Esclavo */
-    private CPU cpu_0; // Maestro
-    private CPU cpu_1; // Esclavo
+    //aqui es donde se controla y se juntan las partes del computador como tal, cpu, ram y rom con la logica de ejecucion de cada ciclo
+    private CPU cpu_0; // esta es la cpu que hace de maestro segun nuestra planificacion
+    private CPU cpu_1; // y esta es la cpu que hace de esclavo segun nuestra planificacion
     private RAM ram;
     private ROM rom;
     private BUS bus;
@@ -14,12 +14,12 @@ public class Computador_hack {
     private String ultimoEvento;
 
     public Computador_hack(String ruta_hack) {
-        this.ram = new RAM(15); // 2^15 = 32768 posiciones (RAM16K + Screen + KBD)
-        this.rom = new ROM(15); // ROM de 15 bits (32K instrucciones)
+        this.ram = new RAM(15); // 2^15 = 32768 posiciones 
+        this.rom = new ROM(15); // ROM de 15 bits
         this.bus = new BUS();
         this.ruta_hack = ruta_hack;
-        this.cpu_0 = new CPU(0); // Arranca activa (Maestro)
-        this.cpu_1 = new CPU(1); // Arranca inactiva esperando interrupción (Esclavo)
+        this.cpu_0 = new CPU(0); // arranque de cpu 0 como maestro 
+        this.cpu_1 = new CPU(1); // Arranque de cpu 1 como inactiva hasta que el interrupt del maestro la despierte
         this.ciclo = 0;
         this.ultimoEvento = "Computador inicializado.";
 
@@ -64,15 +64,15 @@ public class Computador_hack {
             return false;
         }
 
-        // 1. Fetch: leer instrucción desde ROM según el PC de cada núcleo
+        // fetch de entradas de cada cpu desde la rom, si la cpu esta activa se lee las intrucciones, si no esta activa se le asigna el 0 para que no haga nada 
         int inst0 = cpu_0.isActiva() ? rom.leer(cpu_0.getPC()) : 0;
         int inst1 = cpu_1.isActiva() ? rom.leer(cpu_1.getPC()) : 0;
 
-        // 2. Decode & Execute: cada CPU ejecuta su ciclo y genera petición de memoria
+        // decode y execute: cada cpu ejecuta su ciclo y genera petición de memoria 
         BUS.PeticionMemoria req0 = cpu_0.ejecutarCiclo(inst0, ram);
         BUS.PeticionMemoria req1 = cpu_1.ejecutarCiclo(inst1, ram);
 
-        // 3. BUS: resuelve escrituras simultáneas en RAM
+        // Bus: esta es la zona en donde se resuelve las peticiones de memoria de ambas cpu y la sobreescritura si fueran a pedir a la misma celda de memoria ram 
         boolean colision = bus.transferirARam(ram, req0, req1);
         if (colision) {
             cpu_1.retrocederPC();
@@ -81,7 +81,7 @@ public class Computador_hack {
             ultimoEvento = "Ciclo " + ciclo + ": Ejecución normal.";
         }
 
-        // 4. Control Maestro -> Esclavo mediante Interrupt (bit 14 en C-instruction)
+        // control de interrupt: aqui es donde se genera la señal del interrupt de la cpu 0 a la cpu1 para ejecutar su subprograma y se inicie su ejecucicon
         if (cpu_0.isDisparoInterrupt() && !cpu_1.isActiva()) {
             bus.enviarInterrupt(cpu_0.getRegistroA());
         }
@@ -93,7 +93,7 @@ public class Computador_hack {
             System.out.println(ultimoEvento);
         }
 
-        // 5. Señal de término del Esclavo (ACK en RAM[4] = 1 para que el Maestro consolide)
+        // esto para controlar que el cpu 1 termino su programa y se envie una señal a la cpu 0 para que continue con la ejecucion normal 
         if (!cpu_1.isActiva() && bus.isEsclavoOcupado()) {
             bus.notificarFinEsclavo();
             ram.escribir(4, 1);
@@ -101,14 +101,14 @@ public class Computador_hack {
             System.out.println(ultimoEvento);
         }
 
-        // 6. Detener núcleo si llega al final de las instrucciones cargadas sin salto
+        // esto actualiza el estado de las cpu y si ya terminaron su ejecucion para que no sigan ejecutando mas intrucciones y se detenga el computador
         if (cpu_0.getPC() >= rom.getTotalInstrucciones()) cpu_0.setActiva(false);
         if (cpu_1.getPC() >= rom.getTotalInstrucciones()) cpu_1.setActiva(false);
 
         ciclo++;
         return cpu_0.isActiva() || cpu_1.isActiva();
     }
-
+    // esto es una funcion para reiniciar el computador y limpiar la ram, rom y reiniciar las cpu para que se pueda cargar otro programa
     public void reiniciar() {
         this.ram.limpiar_ram();
         this.rom.limpiar_rom();
@@ -122,7 +122,7 @@ public class Computador_hack {
         }
     }
 
-    // Getters para la interfaz gráfica (VentanaSimulador) y depuración
+    // estos son los getters para acceder a las partes del computador desde la interfaz grafica y mostrar todo desde ahi 
     public CPU getCpu_0() { return cpu_0; }
     public CPU getCpu_1() { return cpu_1; }
     public RAM getRam() { return ram; }

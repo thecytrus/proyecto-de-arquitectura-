@@ -1,6 +1,6 @@
 public class BUS {
 
-    // Estructura para transportar lo que cada CPU quiere hacer en memoria en un ciclo
+    // esta es la estructura planificada que usariamos para transportar que haria cada cpu en la ram y resuelve el problema de sobreescritura a la misma celda de memoria 
     public static class PeticionMemoria {
         public boolean escribir;
         public int direccion;

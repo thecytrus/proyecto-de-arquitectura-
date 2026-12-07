@@ -14,7 +14,7 @@ public class CPU {
         this.registroD = 0;
         this.pc = 0;
         this.alu = new ALU();
-        this.activa = (idCPU == 0); // CPU 0 (Maestro) inicia activa; CPU 1 (Esclavo) espera
+        this.activa = (idCPU == 0); // esta es la variable que indica si la cpu0 esta activa o no para activar el interrupt para la cpu1
         this.disparoInterrupt = false;
     }
 
@@ -26,7 +26,7 @@ public class CPU {
 
         int pcAnterior = pc;
 
-        // 1. A-Instruction (bit 15 == 0): @valor
+        // instruccion de 16 bits: 0xxxxxxx xxxxxxxx (A-instruction) o 111xxxxx xxxxxxxx (C-instruction)S
         if ((instruccion & 0x8000) == 0) {
             registroA = instruccion & 0x7FFF;
             pc++;
@@ -36,7 +36,7 @@ public class CPU {
         // 2. C-Instruction: 1 [bit14=IRQ] 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
         boolean bitInterrupt = ((instruccion >> 14) & 1) == 1;
         if (idCPU == 0 && bitInterrupt) {
-            disparoInterrupt = true; // Maestro levanta señal de interrupción para Esclavo
+            disparoInterrupt = true; //aqui es el donde se hace el trigger del interrupt para que la cpu1 se active y ejecute su programa
         }
 
         // Extraer bits de control de la ALU (bits 11 al 6)

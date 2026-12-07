@@ -1,20 +1,19 @@
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.io.File;
 
 class VentanaSimulador extends JFrame {
     private Computador_hack comp;
     private final Timer timer;
 
-    // Etiquetas de estado en vivo
+    // Estas son las etiquetas que se actualizan en tiempo real, muestran que ocurren en cada ciclo de clock y el estado de cada CPU y del BUS
     private final JLabel lblCiclo = new JLabel("Ciclo: 0");
     private final JLabel lblEstadoMaestro = new JLabel("CPU 0 (Maestro): ACTIVA | PC: 0 | A: 0 | D: 0");
     private final JLabel lblEstadoEsclavo = new JLabel("CPU 1 (Esclavo): ESPERANDO | PC: 0 | A: 0 | D: 0");
     private final JLabel lblSenalesBus = new JLabel("BUS: Inactivo | Esclavo Ocupado: NO");
     private final JLabel lblEvento = new JLabel("Evento: Listo.");
 
-    // Modelos de tablas
+    // Esto es para el modelo de las tablas de rom y ram  que se van actualizando con cada ciclo mostrando el estado de cada celda 
     private final DefaultTableModel modeloRom = new DefaultTableModel(
             new String[]{"Línea", "Instrucción (16 bits)", "Punteros"}, 0);
     private final DefaultTableModel modeloRam = new DefaultTableModel(
@@ -27,7 +26,7 @@ class VentanaSimulador extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
 
-        // --- 1. Barra superior de botones ---
+        // Esto es la barra superior de botones que se genera para controlar la simulación, cargar programas, ejecutar paso a paso, correr todo, pausar y reiniciar
         JPanel panelControles = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
         JButton btnCargar = new JButton("Cargar .hack");
         JButton btnPaso = new JButton("Paso (1 Ciclo)");
@@ -46,11 +45,11 @@ class VentanaSimulador extends JFrame {
         panelControles.add(sliderVelocidad);
         add(panelControles, BorderLayout.NORTH);
 
-        // --- 2. Panel central: ROM | Núcleos y BUS | RAM ---
+        // Esto es el panel central que contiene la tabla de ROM a la izquierda, el estado de las CPUs y BUS en el centro, y la tabla de RAM compartida a la derecha
         JPanel panelCentro = new JPanel(new GridLayout(1, 3, 10, 10));
         panelCentro.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
 
-        // Izquierda: Tabla ROM
+        // Esto genera el lado izquierdo como tal, la tabla rom que muestra las instrucciones del .hack que hayas cargado y se vean visualmente como se ejecuta 
         JTable tablaRom = new JTable(modeloRom);
         tablaRom.getColumnModel().getColumn(0).setPreferredWidth(45);
         tablaRom.getColumnModel().getColumn(1).setPreferredWidth(135);
@@ -58,7 +57,7 @@ class VentanaSimulador extends JFrame {
         scrollRom.setBorder(BorderFactory.createTitledBorder("Memoria ROM (Programa)"));
         panelCentro.add(scrollRom);
 
-        // Centro: Estado de Maestro, Esclavo y BUS
+        // esto es lo que genera el panel central en donde se muestra el estado de los cpu y el movimiento del bus en cada ciclo 
         JPanel panelNucleos = new JPanel(new GridLayout(5, 1, 8, 8));
         panelNucleos.setBorder(BorderFactory.createTitledBorder("Arquitectura Dual-Core & BUS"));
 
@@ -77,7 +76,7 @@ class VentanaSimulador extends JFrame {
         panelNucleos.add(lblEvento);
         panelCentro.add(panelNucleos);
 
-        // Derecha: Tabla RAM compartida
+        // esta parte es para que genere la tabla de ram a la derecha y mueste el estado de las posiciones de memoria compartida entre los dos 
         JTable tablaRam = new JTable(modeloRam);
         tablaRam.getColumnModel().getColumn(0).setPreferredWidth(55);
         tablaRam.getColumnModel().getColumn(2).setPreferredWidth(65);
@@ -110,14 +109,8 @@ class VentanaSimulador extends JFrame {
             comp.reiniciar();
             actualizarVista();
         });
-
-        // Carga inicial por defecto desde Archivos_hack/sumatoria.hack
-        File archivoDefecto = new File("Archivos_hack/sumatoria.hack");
-        if (archivoDefecto.exists()) {
-            comp = new Computador_hack(archivoDefecto.getPath());
-        } else {
-            comp = new Computador_hack(null);
-        }
+        // esto inicia el computador vacio para que pueda cargar el programa de donde sea desde el boton "cargar .hack" y se ejecute
+        comp = new Computador_hack(null);
         actualizarVista();
     }
 
@@ -147,7 +140,7 @@ class VentanaSimulador extends JFrame {
         lblSenalesBus.setText("BUS Control: " + estadoBus + " | ACK (RAM[4])=" + comp.getRam().leer(4));
         lblEvento.setText("<html><b>Estado:</b> " + comp.getUltimoEvento() + "</html>");
 
-        // Actualizar tabla ROM
+        // Actualizar tabla ROM con los valores en tiempo real y los punteros de pc en cada cpu con su rol aplicado (podemos cambiarlo si se necesita)
         modeloRom.setRowCount(0);
         int totalInst = comp.getRom().getTotalInstrucciones();
         for (int i = 0; i < totalInst; i++) {
@@ -158,7 +151,7 @@ class VentanaSimulador extends JFrame {
             modeloRom.addRow(new Object[]{i, bin, punteros});
         }
 
-        // Actualizar tabla RAM (posiciones 0 a 25)
+        // Actualizar tabla RAM (posiciones 0 a 25) lo mismo para este caso que si desean se puede cambiar los nombres para poder tener nombres mas claros
         modeloRam.setRowCount(0);
         for (int i = 0; i <= 25; i++) {
             String desc = switch (i) {

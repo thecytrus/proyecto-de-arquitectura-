@@ -24,7 +24,7 @@ public class Computador_hack {
         this.ultimoEvento = "Computador inicializado.";
 
         if (ruta_hack != null && !ruta_hack.isEmpty()) {
-            cargar_programa(ruta_hack);
+           this.cargar_programa(ruta_hack);
         }
     }
 

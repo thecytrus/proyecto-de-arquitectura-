@@ -5,6 +5,8 @@ public class CPU {
     private int pc;
     private ALU alu;
     private int idCPU;
+    private boolean activa;
+    private boolean disparoInterrupt;
 
     public CPU(int idCPU) {
         this.idCPU = idCPU;
@@ -12,20 +14,92 @@ public class CPU {
         this.registroD = 0;
         this.pc = 0;
         this.alu = new ALU();
-
-    }
-    
-    public int getRegistroA() {
-        return registroA;
+        this.activa = (idCPU == 0); // CPU 0 (Maestro) inicia activa; CPU 1 (Esclavo) espera
+        this.disparoInterrupt = false;
     }
 
-    public int getRegistroD() {
-        return registroD;
+    public BUS.PeticionMemoria ejecutarCiclo(int instruccion, RAM ram) {
+        disparoInterrupt = false;
+        if (!activa) {
+            return new BUS.PeticionMemoria(false, 0, (short) 0);
+        }
+
+        int pcAnterior = pc;
+
+        // 1. A-Instruction (bit 15 == 0): @valor
+        if ((instruccion & 0x8000) == 0) {
+            registroA = instruccion & 0x7FFF;
+            pc++;
+            return new BUS.PeticionMemoria(false, 0, (short) 0);
+        }
+
+        // 2. C-Instruction: 1 [bit14=IRQ] 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
+        boolean bitInterrupt = ((instruccion >> 14) & 1) == 1;
+        if (idCPU == 0 && bitInterrupt) {
+            disparoInterrupt = true; // Maestro levanta señal de interrupción para Esclavo
+        }
+
+        // Extraer bits de control de la ALU (bits 11 al 6)
+        int a = (instruccion >> 12) & 1;
+        boolean zx = ((instruccion >> 11) & 1) == 1;
+        boolean nx = ((instruccion >> 10) & 1) == 1;
+        boolean zy = ((instruccion >> 9) & 1) == 1;
+        boolean ny = ((instruccion >> 8) & 1) == 1;
+        boolean f  = ((instruccion >> 7) & 1) == 1;
+        boolean no = ((instruccion >> 6) & 1) == 1;
+
+        int dest = (instruccion >> 3) & 0x07;
+        int jump = instruccion & 0x07;
+
+        int x = registroD;
+        int y = (a == 0) ? registroA : (ram.leer(registroA) & 0xFFFF);
+
+        // Llamada directa a tu método alu.ejecutar(...)
+        int resultadoALU = alu.ejecutar(x, y, zx, nx, zy, ny, f, no);
+
+        int direccionDestino = registroA;
+        boolean escribirM = (dest & 0x01) != 0;
+
+        // Guardar en A y D según bits d1 y d2
+        if ((dest & 0x04) != 0) registroA = resultadoALU;
+        if ((dest & 0x02) != 0) registroD = resultadoALU;
+
+        // Evaluar saltos usando las banderas zr y ng de tu ALU
+        boolean saltar = false;
+        if (jump != 0) {
+            boolean ng = alu.isNg();
+            boolean zr = alu.isZr();
+            boolean pos = !ng && !zr;
+
+            if (((jump & 0x04) != 0 && ng) ||
+                ((jump & 0x02) != 0 && zr) ||
+                ((jump & 0x01) != 0 && pos)) {
+                saltar = true;
+            }
+        }
+
+        if (saltar) {
+            pc = registroA;
+            if (pc == pcAnterior) {
+                activa = false; // Bucle de fin (@FIN; 0;JMP) detiene este núcleo
+            }
+        } else {
+            pc++;
+        }
+
+        return new BUS.PeticionMemoria(escribirM, direccionDestino, (short) resultadoALU);
     }
 
-    public int getPC() {
-        return pc;
+    public void retrocederPC() {
+        if (pc > 0) pc--;
     }
 
-    
+    public int getRegistroA() { return registroA; }
+    public int getRegistroD() { return registroD; }
+    public int getPC() { return pc; }
+    public void setPC(int pc) { this.pc = pc; }
+    public int getIdCPU() { return idCPU; }
+    public boolean isActiva() { return activa; }
+    public void setActiva(boolean activa) { this.activa = activa; }
+    public boolean isDisparoInterrupt() { return disparoInterrupt; }
 }

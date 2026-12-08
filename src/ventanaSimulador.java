@@ -20,7 +20,7 @@ public class ventanaSimulador extends JFrame {
             new String[]{"Dir RAM", "Descripción", "Valor"}, 0);
 
     public ventanaSimulador() {
-        setTitle("Simulador Hack Dual-Core (Maestro - Esclavo)");
+        setTitle("Simulador Hack con dos CPUs (Maestro - Esclavo)");
         setSize(950, 560);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -28,7 +28,7 @@ public class ventanaSimulador extends JFrame {
 
         // Esto es la barra superior de botones que se genera para controlar la simulación, cargar programas, ejecutar paso a paso, correr todo, pausar y reiniciar
         JPanel panelControles = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-        JButton btnCargar = new JButton("Cargar .hack");
+        JButton btnCargar = new JButton("Cargar archivos");
         JButton btnPaso = new JButton("Paso (1 Ciclo)");
         JButton btnCorrer = new JButton("Ejecutar Todo");
         JButton btnPausar = new JButton("Pausar");

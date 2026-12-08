@@ -29,7 +29,7 @@ public class ventanaSimulador extends JFrame {
         // Esto es la barra superior de botones que se genera para controlar la simulación, cargar programas, ejecutar paso a paso, correr todo, pausar y reiniciar
         JPanel panelControles = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
         JButton btnCargar = new JButton("Cargar archivos");
-        JButton btnPaso = new JButton("Paso (1 Ciclo)");
+        JButton btnPaso = new JButton("Realizar un ciclo");
         JButton btnCorrer = new JButton("Ejecutar Todo");
         JButton btnPausar = new JButton("Pausar");
         JButton btnReiniciar = new JButton("Reiniciar");
@@ -147,8 +147,8 @@ public class ventanaSimulador extends JFrame {
         for (int i = 0; i < totalInst; i++) {
             String bin = String.format("%16s", Integer.toBinaryString(comp.getRom().leer(i) & 0xFFFF)).replace(' ', '0');
             String punteros = "";
-            if (c0.isActiva() && c0.getPC() == i) punteros += "◀ MAESTRO ";
-            if (c1.isActiva() && c1.getPC() == i) punteros += "◀ ESCLAVO";
+            if (c0.isActiva() && c0.getPC() == i) punteros += "◀ CPU 0";
+            if (c1.isActiva() && c1.getPC() == i) punteros += "◀ CPU 1";
             modeloRom.addRow(new Object[]{i, bin, punteros});
         }
 
